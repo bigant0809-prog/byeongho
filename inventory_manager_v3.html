@@ -1,0 +1,669 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e1a;--surface:#111827;--surface2:#1a2235;--border:#2a3550;
+  --accent:#4f8ef7;--accent2:#00d4aa;--accent4:#ffd166;
+  --text:#e8edf8;--text2:#8a9bbf;--text3:#4a5a7a;
+  --in:#00d4aa;--out:#ff6b6b;--radius:12px;
+}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);padding:16px;min-height:100vh}
+.hdr{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.hdr-left{display:flex;align-items:center;gap:12px;flex:1}
+.hdr-actions{display:flex;gap:8px;align-items:center}
+.btn-save{padding:8px 16px;border:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,var(--accent),#3a7bd5);color:#fff;display:flex;align-items:center;gap:5px;transition:all 0.2s}
+.btn-save:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(79,142,247,0.4)}
+.btn-load{padding:8px 16px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;background:var(--surface2);color:var(--text2);display:flex;align-items:center;gap:5px;transition:all 0.2s}
+.btn-load:hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-1px)}
+.btn-undo{padding:8px 16px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;background:var(--surface2);color:var(--text2);display:flex;align-items:center;gap:5px;transition:all 0.2s}
+.btn-undo:hover:not(:disabled){border-color:var(--accent4);color:var(--accent4);transform:translateY(-1px)}
+.btn-undo:disabled{opacity:0.35;cursor:not-allowed}
+.btn-setting{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;cursor:pointer;background:var(--surface2);color:var(--text2);transition:all 0.2s}
+.btn-setting:hover{border-color:var(--accent);color:var(--accent)}
+.hdr-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.hdr h1{font-size:20px;font-weight:900;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr p{font-size:12px;color:var(--text2);margin-top:2px}
+.sync-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:8px 14px;background:rgba(79,142,247,0.1);border:1px solid rgba(79,142,247,0.3);border-radius:8px;font-size:12px;color:var(--text2)}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.tabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--border)}
+.tab-btn{padding:9px 18px;border:none;background:none;font-family:inherit;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;position:relative;top:1px}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-content{display:none}.tab-content.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--accent)}
+.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.form-group label{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:0.5px}
+.form-group input,.form-group select{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px;color:var(--text);outline:none;transition:border-color 0.2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,0.15)}
+.form-group input::placeholder{color:var(--text3)}
+.csel{position:relative}
+.csel-btn{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px;color:var(--text);cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;transition:border-color 0.2s}
+.csel-btn.ph{color:var(--text3)}
+.csel-btn:hover,.csel-btn:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,0.15);outline:none}
+.csel-btn .arr{font-size:9px;color:var(--text2);transition:transform 0.2s}
+.csel-btn.open .arr{transform:rotate(180deg)}
+.csel-drop{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;background:var(--surface2);border:1px solid var(--accent);border-radius:10px;overflow:hidden;max-height:200px;overflow-y:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,0.5)}
+.csel-drop.show{display:block}
+.csel-search{padding:7px 9px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface2)}
+.csel-search input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-family:inherit;font-size:12px;color:var(--text);outline:none}
+.csel-opt{padding:9px 13px;font-size:12px;cursor:pointer;color:var(--text);border-bottom:1px solid rgba(42,53,80,0.3);transition:background 0.15s}
+.csel-opt:hover{background:rgba(79,142,247,0.15);color:var(--accent)}
+.csel-opt.new-item{color:var(--accent2);font-style:italic}
+.csel-empty{padding:11px 13px;color:var(--text3);font-size:12px}
+.sizes-label{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:0.5px;margin-bottom:6px}
+.sizes-grid{display:flex;flex-direction:column;gap:4px;height:560px;overflow-y:auto;padding-right:4px}
+.size-cell{display:flex;flex-direction:row;align-items:center;gap:8px}
+.size-cell .snum{font-size:11px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;min-width:32px;text-align:right;flex-shrink:0}
+.size-cell input{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:6px 8px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);width:100%;min-width:80px;outline:none;transition:border-color 0.2s}
+.size-cell input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(79,142,247,0.15)}
+.size-cell input.warn{border-color:var(--out)!important;box-shadow:0 0 0 2px rgba(255,107,107,0.2)!important;color:var(--out)}
+.size-cell input.warn-ok{border-color:var(--in)!important}
+.swarn{font-size:10px;color:var(--out);min-width:46px;flex-shrink:0}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{padding:10px 18px;border:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:5px}
+.btn-in{background:linear-gradient(135deg,#00b894,#00d4aa);color:#fff}
+.btn-in:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,212,170,0.4)}
+.btn-out{background:linear-gradient(135deg,#e55,#ff6b6b);color:#fff}
+.btn-out:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(255,107,107,0.4)}
+.btn-ghost{background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--text2);color:var(--text)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px}
+.stat-label{font-size:10px;color:var(--text2);font-weight:500;letter-spacing:0.5px}
+.stat-value{font-size:22px;font-weight:900;font-family:'JetBrains Mono',monospace;margin-top:4px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{border-bottom:1px solid var(--border)}
+thead th{padding:9px 10px;text-align:left;font-size:10px;font-weight:700;color:var(--text2);letter-spacing:0.5px;white-space:nowrap}
+tbody tr{border-bottom:1px solid rgba(42,53,80,0.5);transition:background 0.15s}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:9px 10px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;white-space:nowrap}
+tbody td.txt{font-family:'Noto Sans KR',sans-serif;font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;font-family:'Noto Sans KR',sans-serif}
+.badge-in{background:rgba(0,212,170,0.15);color:var(--in)}
+.badge-out{background:rgba(255,107,107,0.15);color:var(--out)}
+.snum-cell{color:var(--accent2);font-weight:700}
+.snum-cell.zero{color:var(--text3)}
+.snum-cell.low{color:var(--accent4)}
+.snum-cell.neg{color:var(--out)}
+.btn-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:2px 5px;border-radius:4px;transition:all 0.2s}
+.btn-del:hover{color:var(--out);background:rgba(255,107,107,0.1)}
+.btn-edit{background:none;border:none;cursor:pointer;color:var(--accent);font-size:13px;padding:2px 5px;border-radius:4px;transition:all 0.2s}
+.btn-edit:hover{background:rgba(79,142,247,0.1)}
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:500;transform:translateY(80px);opacity:0;transition:all 0.3s;z-index:999;display:flex;align-items:center;gap:6px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-in{background:rgba(0,212,170,0.2);border:1px solid var(--in);color:var(--in)}
+.toast-out{background:rgba(255,107,107,0.2);border:1px solid var(--out);color:var(--out)}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filter-row input,.filter-row select{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-family:inherit;font-size:12px;color:var(--text);outline:none;min-width:130px}
+.empty{text-align:center;padding:40px;color:var(--text3)}
+.modal-wrap{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;width:min(96vw,680px);max-height:90vh;overflow-y:auto}
+</style>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-icon">📦</div>
+    <div>
+      <h1>재고 관리 시스템</h1>
+      <p id="sync-status-text">Firebase 연결 중...</p>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <button class="btn-undo" id="undo-btn" onclick="undoAction()" disabled>↩ 되돌리기</button>
+    <button class="btn-load" onclick="loadFromCloud()">☁️ 불러오기</button>
+    <button class="btn-save" onclick="saveToCloud(false)">☁️ 저장하기</button>
+  </div>
+</div>
+
+
+
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('input')">📥 입출고 입력</button>
+  <button class="tab-btn" onclick="switchTab('stock')">📊 재고 현황</button>
+  <button class="tab-btn" onclick="switchTab('history')">📋 거래 내역</button>
+</div>
+
+<!-- 탭1: 입출고 입력 -->
+<div id="tab-input" class="tab-content active">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch">
+    <!-- 입고 폼 -->
+    <div class="card">
+      <div class="card-title" style="--accent:var(--in)">입고 등록</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch">
+        <div>
+          <div class="form-group"><label>입고 날짜</label><input type="date" id="in-date"></div>
+          <div class="form-group"><label>품목</label>
+            <div class="csel"><button type="button" class="csel-btn ph" id="in-item-btn" onclick="toggleDrop('in-item')"><span id="in-item-label">품목 선택/입력</span><span class="arr">▼</span></button>
+              <input type="hidden" id="in-item">
+              <div class="csel-drop" id="in-item-drop"><div class="csel-search"><input type="text" id="in-item-search" maxlength="12" placeholder="검색 또는 새 품목..." oninput="filterDrop('in-item')" onkeydown="dropKey(event,'in-item')"></div><div id="in-item-list"></div></div>
+            </div>
+          </div>
+          <div class="form-group"><label>칼라</label>
+            <div class="csel"><button type="button" class="csel-btn ph" id="in-color-btn" onclick="toggleDrop('in-color')"><span id="in-color-label">칼라 선택/입력</span><span class="arr">▼</span></button>
+              <input type="hidden" id="in-color">
+              <div class="csel-drop" id="in-color-drop"><div class="csel-search"><input type="text" id="in-color-search" maxlength="12" placeholder="검색 또는 새 칼라..." oninput="filterDrop('in-color')" onkeydown="dropKey(event,'in-color')"></div><div id="in-color-list"></div></div>
+            </div>
+          </div>
+          <div class="form-group"><label>총 야드수</label><input type="number" id="in-total" placeholder="자동계산" readonly style="background:var(--bg);color:var(--accent2);font-weight:700" oninput="if(this.value.length>12)this.value=this.value.slice(0,12)"></div>
+          <div class="btn-row">
+            <button class="btn btn-in" onclick="addRecord('in')">+ 입고 등록</button>
+            <button class="btn btn-ghost" onclick="clearForm('in')">초기화</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column">
+          <div class="sizes-label">개별 마수 입력 (최대 30)</div>
+          <div class="sizes-grid" id="in-sizes-grid"></div>
+        </div>
+      </div>
+    </div>
+    <!-- 출고 폼 -->
+    <div class="card">
+      <div class="card-title" style="--accent:var(--out)">출고 등록</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch">
+        <div>
+          <div class="form-group"><label>출고 날짜</label><input type="date" id="out-date"></div>
+          <div class="form-group"><label>품목</label>
+            <div class="csel"><button type="button" class="csel-btn ph" id="out-item-btn" onclick="toggleDrop('out-item')"><span id="out-item-label">품목 선택/입력</span><span class="arr">▼</span></button>
+              <input type="hidden" id="out-item">
+              <div class="csel-drop" id="out-item-drop"><div class="csel-search"><input type="text" id="out-item-search" maxlength="12" placeholder="검색 또는 새 품목..." oninput="filterDrop('out-item')" onkeydown="dropKey(event,'out-item')"></div><div id="out-item-list"></div></div>
+            </div>
+          </div>
+          <div class="form-group"><label>칼라</label>
+            <div class="csel"><button type="button" class="csel-btn ph" id="out-color-btn" onclick="toggleDrop('out-color')"><span id="out-color-label">칼라 선택/입력</span><span class="arr">▼</span></button>
+              <input type="hidden" id="out-color">
+              <div class="csel-drop" id="out-color-drop"><div class="csel-search"><input type="text" id="out-color-search" maxlength="12" placeholder="검색 또는 새 칼라..." oninput="filterDrop('out-color')" onkeydown="dropKey(event,'out-color')"></div><div id="out-color-list"></div></div>
+            </div>
+          </div>
+          <div class="form-group"><label>총 야드수</label><input type="number" id="out-total" placeholder="자동계산" readonly style="background:var(--bg);color:var(--out);font-weight:700" oninput="if(this.value.length>12)this.value=this.value.slice(0,12)"></div>
+          <div class="btn-row">
+            <button class="btn btn-out" onclick="addRecord('out')">+ 출고 등록</button>
+            <button class="btn btn-ghost" onclick="clearForm('out')">초기화</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column">
+          <div class="sizes-label">개별 마수 입력 (최대 30)</div>
+          <div class="sizes-grid" id="out-sizes-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 탭2: 재고 현황 -->
+<div id="tab-stock" class="tab-content">
+  <div class="stats-grid" id="stats-grid"></div>
+  <div class="card">
+    <div class="card-title">재고 현황</div>
+    <div class="filter-row">
+      <input type="text" id="stock-filter" placeholder="품목/칼라 검색" oninput="renderStock()">
+      <select id="stock-item-filter" onchange="onStockItemFilter()"><option value="">전체 품목</option></select>
+      <select id="stock-color-filter" onchange="renderStock()"><option value="">전체 칼라</option></select>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th>품목</th><th>칼라</th><th>잔여(절)</th><th>잔여(yd)</th><th>입고일</th><th>입고(yd)</th><th>출고(yd)</th>
+        <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th>
+        <th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th>
+        <th>21</th><th>22</th><th>23</th><th>24</th><th>25</th><th>26</th><th>27</th><th>28</th><th>29</th><th>30</th>
+        <th>잔여합계</th>
+      </tr></thead><tbody id="stock-tbody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- 탭3: 거래 내역 -->
+<div id="tab-history" class="tab-content">
+  <div class="card">
+    <div class="card-title">거래 내역</div>
+    <div class="filter-row">
+      <input type="text" id="hist-filter" placeholder="품목/칼라 검색" oninput="renderHistory()">
+      <select id="hist-type" onchange="renderHistory()"><option value="">전체</option><option value="in">입고</option><option value="out">출고</option></select>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th>유형</th><th>날짜</th><th>품목</th><th>칼라</th>
+        <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th>
+        <th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th>
+        <th>21</th><th>22</th><th>23</th><th>24</th><th>25</th><th>26</th><th>27</th><th>28</th><th>29</th><th>30</th>
+        <th>합계(yd)</th><th></th>
+      </tr></thead><tbody id="hist-tbody"></tbody></table>
+    </div>
+    <div id="hist-empty" class="empty" style="display:none"><p style="font-size:36px;margin-bottom:10px">📭</p><p>등록된 거래 내역이 없습니다.</p></div>
+  </div>
+</div>
+
+<!-- 수정 모달 -->
+<div class="modal-wrap" id="edit-modal">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <div style="font-size:14px;font-weight:700;color:var(--text)" id="edit-modal-title">내역 수정</div>
+      <button onclick="closeEditModal()" style="background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer">X</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:14px">
+      <div class="form-group"><label id="edit-date-label">날짜</label><input type="date" id="edit-date"></div>
+      <div class="form-group"><label>품목</label><input type="text" id="edit-item" maxlength="12" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px;color:var(--text);outline:none"></div>
+      <div class="form-group"><label>칼라</label><input type="text" id="edit-color" maxlength="12" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px;color:var(--text);outline:none"></div>
+      <div class="form-group"><label>총 야드수</label><input type="number" id="edit-total" readonly style="background:var(--bg);color:var(--accent2);font-weight:700;border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px;outline:none" oninput="if(this.value.length>12)this.value=this.value.slice(0,12)"></div>
+    </div>
+    <div class="sizes-label">개별 마수 (1~30)</div>
+    <div class="sizes-grid" id="edit-sizes-grid" style="height:280px;margin-bottom:16px"></div>
+    <div class="btn-row">
+      <button class="btn btn-in" onclick="saveEdit()" id="edit-save-btn">저장</button>
+      <button class="btn btn-ghost" onclick="closeEditModal()">취소</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let records = [];
+let editingId = null;
+let undoStack = [];
+const MAX_UNDO = 30;
+
+// ── Firebase Realtime DB 연동 ──────────────────
+const FB_URL = 'https://inventory-1-593b5-default-rtdb.firebaseio.com/inventory.json';
+
+function updateSyncStatus(msg, color) {
+  const el = document.getElementById('sync-status-text');
+  if (el) { el.textContent = msg; el.style.color = color || ''; }
+}
+
+function pushUndo() {
+  undoStack.push(JSON.stringify(records));
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+  const btn = document.getElementById('undo-btn');
+  if (btn) btn.disabled = false;
+}
+
+function loadData() {
+  records = [];
+  undoStack = [];
+  const btn = document.getElementById('undo-btn');
+  if (btn) btn.disabled = true;
+}
+
+function save() {
+  // Firebase에 자동 저장
+  saveToCloud(true);
+}
+
+async function saveToCloud(silent) {
+  updateSyncStatus('저장 중...', 'var(--accent4)');
+  try {
+    const res = await fetch(FB_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ records, undoStack })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const now = new Date();
+    updateSyncStatus('☁️ 저장 완료 ' + now.toLocaleTimeString(), 'var(--in)');
+    if (!silent) showToast('☁️ Firebase 저장 완료! (' + records.length + '건)', 'in');
+  } catch(e) {
+    updateSyncStatus('❌ 저장 실패: ' + e.message, 'var(--out)');
+    if (!silent) showToast('저장 실패: ' + e.message, 'out');
+  }
+}
+
+async function loadFromCloud() {
+  updateSyncStatus('불러오는 중...', 'var(--accent4)');
+  try {
+    const res = await fetch(FB_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data) { showToast('저장된 데이터가 없습니다.', 'out'); updateSyncStatus('데이터 없음', 'var(--text2)'); return; }
+    pushUndo();
+    records = data.records || [];
+    undoStack = data.undoStack || [];
+    renderAll();
+    const now = new Date();
+    updateSyncStatus('☁️ 불러오기 완료 ' + now.toLocaleTimeString(), 'var(--in)');
+    showToast('☁️ 불러오기 완료! (' + records.length + '건)', 'in');
+  } catch(e) {
+    updateSyncStatus('❌ 불러오기 실패: ' + e.message, 'var(--out)');
+    showToast('불러오기 실패: ' + e.message, 'out');
+  }
+}
+
+function undoAction() {
+  if (!undoStack.length) { showToast('더 이상 되돌릴 내역이 없습니다.', 'out'); return; }
+  try {
+    records = JSON.parse(undoStack.pop());
+  } catch(e) { showToast('되돌리기 실패.', 'out'); return; }
+  renderAll();
+  const btn = document.getElementById('undo-btn');
+  if (btn) btn.disabled = undoStack.length === 0;
+  showToast('되돌렸습니다. (💾 저장하기로 파일을 갱신하세요)', 'in');
+}
+
+function getItems() {
+  return [...new Set(records.filter(r => r.type === 'in').map(r => r.item))];
+}
+function getColors(item) {
+  return [...new Set(records.filter(r => r.type === 'in' && (!item || r.item === item)).map(r => r.color))];
+}
+
+function toggleDrop(id) {
+  const drop = document.getElementById(id + '-drop');
+  const btn = document.getElementById(id + '-btn');
+  const isOpen = drop.classList.contains('show');
+  document.querySelectorAll('.csel-drop').forEach(d => d.classList.remove('show'));
+  document.querySelectorAll('.csel-btn').forEach(b => b.classList.remove('open'));
+  if (!isOpen) {
+    drop.classList.add('show'); btn.classList.add('open');
+    renderDropList(id);
+    setTimeout(() => document.getElementById(id + '-search')?.focus(), 50);
+  }
+}
+
+function renderDropList(id) {
+  const isItem = id.endsWith('-item');
+  const prefix = id.startsWith('in') ? 'in' : 'out';
+  const search = (document.getElementById(id + '-search')?.value || '').toLowerCase();
+  const list = document.getElementById(id + '-list');
+  const current = document.getElementById(id)?.value || '';
+  let opts = isItem ? getItems() : getColors(document.getElementById(prefix + '-item')?.value || '');
+  const filtered = opts.filter(o => o.toLowerCase().includes(search));
+  let html = filtered.map(o =>
+    '<div class="csel-opt' + (o === current ? ' selected' : '') + '" onmousedown="event.preventDefault()" onclick="selectDrop(\'' + id + '\',\'' + o.replace(/'/g, "\\'") + '\')">' + o + '</div>'
+  ).join('');
+  if (search && !opts.map(o => o.toLowerCase()).includes(search))
+    html += '<div class="csel-opt new-item" onmousedown="event.preventDefault()" onclick="selectDrop(\'' + id + '\',\'' + search.replace(/'/g, "\\'") + '\')">+ "' + search + '" 새로 추가</div>';
+  if (!html) html = '<div class="csel-empty">등록된 항목이 없습니다.</div>';
+  list.innerHTML = html;
+}
+
+function filterDrop(id) { renderDropList(id); }
+
+function dropKey(e, id) {
+  if (e.key === 'Enter') { const s = document.getElementById(id + '-search')?.value?.trim(); if (s) selectDrop(id, s); }
+  if (e.key === 'Escape') { document.getElementById(id + '-drop').classList.remove('show'); document.getElementById(id + '-btn').classList.remove('open'); }
+}
+
+function selectDrop(id, val) {
+  const prefix = id.startsWith('in') ? 'in' : 'out';
+  const isItem = id.endsWith('-item');
+  document.getElementById(id).value = val;
+  document.getElementById(id + '-label').textContent = val;
+  document.getElementById(id + '-btn').classList.remove('ph');
+  document.getElementById(id + '-drop').classList.remove('show');
+  document.getElementById(id + '-btn').classList.remove('open');
+  if (isItem) {
+    document.getElementById(prefix + '-color').value = '';
+    document.getElementById(prefix + '-color-label').textContent = '칼라 선택/입력';
+    document.getElementById(prefix + '-color-btn').classList.add('ph');
+    const s = document.getElementById(prefix + '-color-search'); if (s) s.value = '';
+  }
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.csel')) {
+    document.querySelectorAll('.csel-drop').forEach(d => d.classList.remove('show'));
+    document.querySelectorAll('.csel-btn').forEach(b => b.classList.remove('open'));
+  }
+});
+
+function buildSizeInputs(prefix) {
+  const grid = document.getElementById(prefix + '-sizes-grid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= 30; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'size-cell';
+    const onInput = prefix === 'out' ? 'validateOut(this,' + i + ')' : "calcTotal('in')";
+    cell.innerHTML = '<span class="snum">' + i + '</span><input type="number" id="' + prefix + '-size-' + i + '" min="0" step="any" placeholder="yd" oninput="if(this.value.length>7)this.value=this.value.slice(0,7);' + onInput + '" onkeydown="sizeEnter(event,\'' + prefix + '\',' + i + ')">' +
+      (prefix === 'out' ? '<div class="swarn" id="out-warn-' + i + '"></div>' : '');
+    grid.appendChild(cell);
+  }
+}
+
+function sizeEnter(e, prefix, idx) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const next = document.getElementById(prefix + '-size-' + (idx + 1));
+  if (next) next.focus();
+}
+
+function calcTotal(prefix) {
+  let sum = 0;
+  for (let i = 1; i <= 30; i++) sum += parseFloat(document.getElementById(prefix + '-size-' + i)?.value) || 0;
+  document.getElementById(prefix + '-total').value = sum ? Math.round(sum * 10) / 10 : '';
+}
+
+function validateOut(input, idx) {
+  input.classList.remove('warn', 'warn-ok');
+  const msg = document.getElementById('out-warn-' + idx);
+  if (msg) msg.textContent = '';
+  calcTotal('out');
+}
+
+function clearOutWarnings() {
+  for (let i = 1; i <= 30; i++) {
+    const el = document.getElementById('out-size-' + i);
+    const msg = document.getElementById('out-warn-' + i);
+    if (el) el.classList.remove('warn', 'warn-ok');
+    if (msg) msg.textContent = '';
+  }
+}
+
+function clearForm(prefix) {
+  const sv = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  sv(prefix + '-item', ''); sv(prefix + '-color', ''); sv(prefix + '-total', '');
+  const labels = [prefix + '-item-label', prefix + '-color-label'];
+  const defaults = ['품목 선택/입력', '칼라 선택/입력'];
+  labels.forEach((l, i) => { const el = document.getElementById(l); if (el) el.textContent = defaults[i]; });
+  [prefix + '-item-btn', prefix + '-color-btn'].forEach(b => { const el = document.getElementById(b); if (el) el.classList.add('ph'); });
+  [prefix + '-item-search', prefix + '-color-search'].forEach(s => { const el = document.getElementById(s); if (el) el.value = ''; });
+  for (let i = 1; i <= 30; i++) sv(prefix + '-size-' + i, '');
+  if (prefix === 'out') clearOutWarnings();
+}
+
+function addRecord(type) {
+  const date = document.getElementById(type + '-date').value;
+  const item = document.getElementById(type + '-item').value.trim();
+  const color = document.getElementById(type + '-color').value.trim();
+  if (!date || !item || !color) { showToast('날짜, 품목, 칼라를 모두 입력해주세요.', 'out'); return; }
+  const sizes = []; let total = 0;
+  for (let i = 1; i <= 30; i++) { const v = parseFloat(document.getElementById(type + '-size-' + i)?.value) || 0; sizes.push(v); total += v; }
+  total = Math.round(total * 10) / 10;
+  if (!total) { showToast('야드수를 1개 이상 입력해주세요.', 'out'); return; }
+  if (type === 'out') {
+    const inYds = records.filter(r => r.type === 'in' && r.item === item && r.color === color).flatMap(r => (r.sizes || []).filter(v => v > 0));
+    let hasErr = false; clearOutWarnings();
+    for (let i = 1; i <= 30; i++) {
+      const v = sizes[i - 1]; if (!v) continue;
+      const el = document.getElementById('out-size-' + i);
+      const msg = document.getElementById('out-warn-' + i);
+      if (!inYds.includes(v)) { if (el) el.classList.add('warn'); if (msg) msg.textContent = '입고없음'; hasErr = true; }
+      else { if (el) el.classList.add('warn-ok'); }
+    }
+    if (hasErr) { showToast('입고에 없는 마수가 있습니다. 빨간 칸을 확인하세요!', 'out'); return; }
+  }
+  pushUndo();
+  records.push({ id: Date.now(), type, date, item, color, sizes, total });
+  save();
+  clearForm(type);
+  renderAll();
+  showToast(type === 'in' ? '입고 등록 완료 (' + total + 'yd)' : '출고 등록 완료 (' + total + 'yd)', type);
+}
+
+function deleteRecord(id) {
+  pushUndo();
+  records = records.filter(r => String(r.id) !== String(id));
+  save(); renderAll(); showToast('삭제되었습니다.', 'out');
+}
+
+function openEditModal(id) {
+  const r = records.find(r => String(r.id) === String(id)); if (!r) return;
+  editingId = id;
+  document.getElementById('edit-modal-title').textContent = r.type === 'in' ? '입고 내역 수정' : '출고 내역 수정';
+  document.getElementById('edit-date-label').textContent = r.type === 'in' ? '입고 날짜' : '출고 날짜';
+  document.getElementById('edit-save-btn').className = r.type === 'in' ? 'btn btn-in' : 'btn btn-out';
+  document.getElementById('edit-date').value = r.date;
+  document.getElementById('edit-item').value = r.item;
+  document.getElementById('edit-color').value = r.color;
+  document.getElementById('edit-total').value = r.total;
+  const grid = document.getElementById('edit-sizes-grid'); grid.innerHTML = '';
+  for (let i = 1; i <= 30; i++) {
+    const cell = document.createElement('div'); cell.className = 'size-cell';
+    cell.innerHTML = '<span class="snum">' + i + '</span><input type="number" id="edit-size-' + i + '" min="0" step="any" placeholder="yd" value="' + (r.sizes?.[i - 1] || '') + '" oninput="if(this.value.length>7)this.value=this.value.slice(0,7);calcEditTotal()">';
+    grid.appendChild(cell);
+  }
+  document.getElementById('edit-modal').style.display = 'flex';
+}
+
+function calcEditTotal() {
+  let sum = 0;
+  for (let i = 1; i <= 30; i++) sum += parseFloat(document.getElementById('edit-size-' + i)?.value) || 0;
+  document.getElementById('edit-total').value = sum ? Math.round(sum * 10) / 10 : '';
+}
+
+function saveEdit() {
+  const idx = records.findIndex(r => String(r.id) === String(editingId)); if (idx === -1) return;
+  const date = document.getElementById('edit-date').value;
+  const item = document.getElementById('edit-item').value.trim();
+  const color = document.getElementById('edit-color').value.trim();
+  if (!date || !item || !color) { showToast('날짜, 품목, 칼라를 모두 입력해주세요.', 'out'); return; }
+  const sizes = []; let total = 0;
+  for (let i = 1; i <= 30; i++) { const v = parseFloat(document.getElementById('edit-size-' + i)?.value) || 0; sizes.push(v); total += v; }
+  total = Math.round(total * 10) / 10;
+  if (!total) { showToast('야드수를 1개 이상 입력해주세요.', 'out'); return; }
+  pushUndo();
+  records[idx] = { ...records[idx], date, item, color, sizes, total };
+  save(); renderAll(); closeEditModal(); showToast('수정 완료!', 'in');
+}
+
+function closeEditModal() { document.getElementById('edit-modal').style.display = 'none'; editingId = null; }
+document.getElementById('edit-modal').addEventListener('click', e => { if (e.target === document.getElementById('edit-modal')) closeEditModal(); });
+
+function getStockData() {
+  const inRecs = records.filter(r => r.type === 'in');
+  const outRecs = records.filter(r => r.type === 'out');
+  const outMap = {};
+  for (const r of outRecs) { const k = r.item + '__' + r.color; if (!outMap[k]) outMap[k] = { total: 0 }; outMap[k].total += r.total; }
+  const grouped = {};
+  for (const r of inRecs) {
+    const k = r.item + '__' + r.color; if (!grouped[k]) grouped[k] = [];
+    const sizes = Array.from({ length: 30 }, (_, i) => parseFloat(r.sizes?.[i]) || 0);
+    grouped[k].push({ ...r, remain: sizes.map(yd => ({ yd, left: yd })) });
+  }
+  for (const r of outRecs) {
+    const k = r.item + '__' + r.color; if (!grouped[k]) continue;
+    const outSizes = Array.from({ length: 30 }, (_, i) => parseFloat(r.sizes?.[i]) || 0);
+    for (let s = 0; s < 30; s++) {
+      const outYd = outSizes[s]; if (!outYd) continue;
+      let matched = false;
+      for (const inRow of grouped[k]) {
+        if (matched) break;
+        for (let p = 0; p < 30; p++) { const cell = inRow.remain[p]; if (cell && cell.left > 0 && cell.yd === outYd) { cell.left = 0; matched = true; break; } }
+      }
+    }
+  }
+  const result = [];
+  for (const k of Object.keys(grouped))
+    for (const row of grouped[k])
+      result.push({ ...row, remain: row.remain.map(c => Math.round(c.left * 10) / 10) });
+  return { result, outMap };
+}
+
+function updateStockDropdowns() {
+  const items = getItems().sort();
+  const iSel = document.getElementById('stock-item-filter');
+  const curItem = iSel?.value || '';
+  if (iSel) iSel.innerHTML = '<option value="">전체 품목</option>' + items.map(i => '<option value="' + i + '"' + (i === curItem ? ' selected' : '') + '>' + i + '</option>').join('');
+  const item = iSel?.value || '';
+  const colors = getColors(item).sort();
+  const cSel = document.getElementById('stock-color-filter');
+  const curColor = cSel?.value || '';
+  if (cSel) cSel.innerHTML = '<option value="">전체 칼라</option>' + colors.map(c => '<option value="' + c + '"' + (c === curColor ? ' selected' : '') + '>' + c + '</option>').join('');
+}
+
+function onStockItemFilter() { updateStockDropdowns(); renderStock(); }
+
+function renderStock() {
+  const filter = (document.getElementById('stock-filter')?.value || '').toLowerCase();
+  const iF = document.getElementById('stock-item-filter')?.value || '';
+  const cF = document.getElementById('stock-color-filter')?.value || '';
+  const tbody = document.getElementById('stock-tbody');
+  const { result, outMap } = getStockData();
+  const filtered = result.filter(r => {
+    const tm = !filter || r.item.toLowerCase().includes(filter) || r.color.toLowerCase().includes(filter);
+    return tm && (!iF || r.item === iF) && (!cF || r.color === cF);
+  }).sort((a, b) => a.item.localeCompare(b.item) || a.color.localeCompare(b.color) || a.date.localeCompare(b.date));
+  tbody.innerHTML = '';
+  if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="38" style="text-align:center;color:var(--text3);padding:36px">등록된 재고가 없습니다.</td></tr>'; return; }
+  const iCounts = {}; filtered.forEach(r => { iCounts[r.item] = (iCounts[r.item] || 0) + 1; });
+  const iSeen = {};
+  for (const r of filtered) {
+    const rem = Math.round(r.remain.reduce((a, b) => a + b, 0) * 10) / 10;
+    const actualOut = Math.round((r.total - rem) * 10) / 10;
+    const szCells = r.remain.map(v => { const c = v === 0 ? 'zero' : v < 0 ? 'neg' : v <= 3 ? 'low' : ''; return '<td><span class="snum-cell ' + c + '">' + (v !== 0 ? v : '-') + '</span></td>'; }).join('');
+    let iCell = '';
+    if (!iSeen[r.item]) {
+      iSeen[r.item] = true;
+      iCell = '<td class="txt" rowspan="' + iCounts[r.item] + '" style="background:rgba(79,142,247,0.07);border-right:2px solid var(--accent);font-weight:900;vertical-align:middle;text-align:center">' + r.item + '</td>';
+    }
+    tbody.innerHTML += '<tr>' + iCell + '<td class="txt">' + r.color + '</td><td><b style="color:' + (rem > 0 ? 'var(--accent)' : rem < 0 ? 'var(--out)' : 'var(--text3)') + '">' + r.remain.filter(v => v > 0).length + '절</b></td><td><b style="color:' + (rem > 0 ? 'var(--accent)' : rem < 0 ? 'var(--out)' : 'var(--text3)') + '">' + rem + 'yd</b></td><td>' + r.date + '</td><td><span style="color:var(--in)">' + r.total + '</span></td><td><span style="color:var(--out)">' + (actualOut > 0 ? actualOut : '-') + '</span></td>' + szCells + '<td><b style="color:' + (rem > 0 ? 'var(--accent)' : rem < 0 ? 'var(--out)' : 'var(--text3)') + '">' + rem + '</b></td></tr>';
+  }
+  const tIn = Math.round(records.filter(r => r.type === 'in').reduce((s, r) => s + r.total, 0) * 10) / 10;
+  const tOut = Math.round(records.filter(r => r.type === 'out').reduce((s, r) => s + r.total, 0) * 10) / 10;
+  const tStock = Math.round((tIn - tOut) * 10) / 10;
+  const iCount = new Set(records.filter(r => r.type === 'in').map(r => r.item)).size;
+  document.getElementById('stats-grid').innerHTML =
+    '<div class="stat-card"><div class="stat-label">총 품목 종류</div><div class="stat-value" style="color:var(--accent)">' + iCount + '</div></div>' +
+    '<div class="stat-card"><div class="stat-label">누적 입고(yd)</div><div class="stat-value" style="color:var(--in)">' + tIn.toLocaleString() + '</div></div>' +
+    '<div class="stat-card"><div class="stat-label">누적 출고(yd)</div><div class="stat-value" style="color:var(--out)">' + tOut.toLocaleString() + '</div></div>' +
+    '<div class="stat-card"><div class="stat-label">현재 재고(yd)</div><div class="stat-value" style="color:var(--accent4)">' + tStock.toLocaleString() + '</div></div>';
+}
+
+function renderHistory() {
+  const filter = (document.getElementById('hist-filter')?.value || '').toLowerCase();
+  const typeF = document.getElementById('hist-type')?.value || '';
+  const tbody = document.getElementById('hist-tbody');
+  const empty = document.getElementById('hist-empty');
+  const filtered = [...records].reverse().filter(r => {
+    const m = r.item.toLowerCase().includes(filter) || r.color.toLowerCase().includes(filter);
+    return m && (!typeF || r.type === typeF);
+  });
+  tbody.innerHTML = '';
+  if (!filtered.length) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  for (const r of filtered) {
+    const badge = r.type === 'in' ? '<span class="badge badge-in">입고</span>' : '<span class="badge badge-out">출고</span>';
+    const szCells = (r.sizes || []).map(v => '<td>' + (v > 0 ? v : '<span style="color:var(--text3)">-</span>') + '</td>').join('');
+    tbody.innerHTML += '<tr><td>' + badge + '</td><td>' + r.date + '</td><td class="txt"><b>' + r.item + '</b></td><td class="txt">' + r.color + '</td>' + szCells + '<td><b style="color:' + (r.type === 'in' ? 'var(--in)' : 'var(--out)') + '">' + r.total + '</b></td><td><button class="btn-del" onclick="deleteRecord(' + r.id + ')">X</button> <button class="btn-edit" onclick="openEditModal(' + r.id + ')">수정</button></td></tr>';
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', ['input', 'stock', 'history'][i] === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  renderAll();
+}
+
+function renderAll() { updateStockDropdowns(); renderStock(); renderHistory(); }
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.className = 'toast toast-' + type + ' show';
+  t.textContent = msg;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+(() => {
+  buildSizeInputs('in'); buildSizeInputs('out');
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('in-date').value = today;
+  document.getElementById('out-date').value = today;
+  loadData();
+  // Firebase에서 자동 불러오기
+  loadFromCloud();
+})();
+</script>
